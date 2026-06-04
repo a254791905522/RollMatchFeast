@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roll Match Feast</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(255, 183, 77, 0.28) 0%, transparent 42%),
+                radial-gradient(circle at 85% 15%, rgba(124, 179, 66, 0.22) 0%, transparent 38%),
+                radial-gradient(circle at 60% 88%, rgba(232, 93, 74, 0.15) 0%, transparent 40%),
+                linear-gradient(165deg, #fff8f0 0%, #fff3e0 40%, #f1f8e9 100%);
+            color: #3e2723;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .board-texture {
+            position: fixed;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(
+                    90deg,
+                    transparent,
+                    transparent 28px,
+                    rgba(141, 110, 99, 0.04) 28px,
+                    rgba(141, 110, 99, 0.04) 29px
+                ),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 28px,
+                    rgba(141, 110, 99, 0.04) 28px,
+                    rgba(141, 110, 99, 0.04) 29px
+                );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 780px;
+            width: 100%;
+            background: linear-gradient(180deg, #fffdf8 0%, #fff9f0 100%);
+            border: 3px solid #8d6e63;
+            border-radius: 24px;
+            padding: 44px 40px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            box-shadow:
+                0 0 0 5px rgba(141, 110, 99, 0.18),
+                0 28px 60px rgba(62, 39, 35, 0.16);
+        }
+
+        .container::after {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 24px;
+            right: 24px;
+            height: 12px;
+            background: linear-gradient(90deg, #e85d4a, #ffb347, #7cb342, #ffb347, #e85d4a);
+            border-radius: 0 0 8px 8px;
+            opacity: 0.75;
+        }
+
+        .icon-wrap {
+            width: 118px;
+            height: 118px;
+            margin: 8px auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 22px;
+            background: linear-gradient(145deg, #a1887f 0%, #6d4c41 100%);
+            box-shadow:
+                0 14px 32px rgba(109, 76, 65, 0.35),
+                inset 0 3px 0 rgba(255, 255, 255, 0.25);
+            border: 4px solid #fff;
+            transform: rotate(-3deg);
+        }
+
+        .icon-wrap svg {
+            width: 76px;
+            height: 76px;
+        }
+
+        h1 {
+            font-size: 2.15rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+            color: #3e2723;
+        }
+
+        h1 span.accent {
+            color: #e85d4a;
+        }
+
+        .tagline {
+            font-size: 0.94rem;
+            font-weight: 600;
+            color: #8d6e63;
+            margin-bottom: 22px;
+            letter-spacing: 0.05em;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .chip {
+            font-size: 0.67rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: #fff3e0;
+            color: #bf360c;
+            border: 2px solid #ffb347;
+        }
+
+        .chip.green {
+            background: #f1f8e9;
+            color: #33691e;
+            border-color: #aed581;
+        }
+
+        .chip.dice {
+            background: #fff8e1;
+            color: #6d4c41;
+            border-color: #bcaaa4;
+        }
+
+        .lead {
+            text-align: left;
+            color: #5d4037;
+            line-height: 1.75;
+            font-size: 1.04rem;
+            margin-bottom: 28px;
+        }
+
+        .lead strong {
+            color: #3e2723;
+        }
+
+        .station-preview {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .station-card {
+            padding: 22px 18px;
+            border-radius: 18px;
+            text-align: left;
+            border: 2px solid;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .station-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .station-card.roll {
+            background: linear-gradient(160deg, #fff8e1 0%, #ffecb3 100%);
+            border-color: #ffb347;
+            box-shadow: 0 10px 24px rgba(255, 179, 71, 0.22);
+        }
+
+        .station-card.slice {
+            background: linear-gradient(160deg, #ffebee 0%, #ffcdd2 100%);
+            border-color: #e85d4a;
+            box-shadow: 0 10px 24px rgba(232, 93, 74, 0.2);
+        }
+
+        .station-card .emoji {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+
+        .station-card h3 {
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 8px;
+        }
+
+        .station-card.roll h3 {
+            color: #e65100;
+        }
+
+        .station-card.slice h3 {
+            color: #c62828;
+        }
+
+        .station-card p {
+            font-size: 0.84rem;
+            color: #5d4037;
+            line-height: 1.5;
+        }
+
+        .how-to {
+            text-align: left;
+            margin-bottom: 28px;
+            padding: 24px 26px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #fafafa 0%, #fff9f0 100%);
+            border: 2px dashed #bcaaa4;
+        }
+
+        .how-to h2 {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #6d4c41;
+            margin-bottom: 14px;
+        }
+
+        .how-to ol {
+            margin: 0;
+            padding-left: 20px;
+            color: #5d4037;
+            font-size: 0.93rem;
+            line-height: 1.65;
+        }
+
+        .how-to li {
+            margin-bottom: 8px;
+        }
+
+        .how-to li strong {
+            color: #3e2723;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            text-align: left;
+            margin-bottom: 28px;
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border: 2px solid rgba(141, 110, 99, 0.25);
+            border-radius: 16px;
+            padding: 18px 16px;
+            transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            border-color: #7cb342;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(62, 39, 35, 0.1);
+        }
+
+        .feature-card h3 {
+            font-size: 0.84rem;
+            color: #e65100;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .feature-card p {
+            font-size: 0.87rem;
+            color: #5d4037;
+            line-height: 1.55;
+        }
+
+        .cta {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 16px 36px;
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #e85d4a 0%, #c62828 100%);
+            box-shadow: 0 8px 24px rgba(198, 40, 40, 0.4);
+            border: 2px solid #b71c1c;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(198, 40, 40, 0.5);
+        }
+
+        .foot {
+            margin-top: 26px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(141, 110, 99, 0.2);
+            font-size: 0.88rem;
+            color: #8d6e63;
+        }
+
+        .foot a {
+            color: #e65100;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .foot a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 560px) {
+            .station-preview,
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 36px 22px;
+            }
+            h1 {
+                font-size: 1.65rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="board-texture" aria-hidden="true"></div>
+
+    <div class="container">
+        <div class="icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="8" y="36" width="48" height="18" rx="4" fill="#8d6e63"/>
+                <rect x="10" y="38" width="44" height="14" rx="3" fill="#a1887f"/>
+                <circle cx="20" cy="30" r="9" fill="#e85d4a"/>
+                <circle cx="20" cy="30" r="4" fill="#ffcdd2" opacity="0.5"/>
+                <circle cx="36" cy="26" r="8" fill="#7cb342"/>
+                <ellipse cx="36" cy="26" rx="3" ry="5" fill="#aed581" opacity="0.6"/>
+                <circle cx="48" cy="32" r="7" fill="#ffb347"/>
+                <rect x="14" y="8" width="18" height="18" rx="4" fill="#fff" stroke="#6d4c41" stroke-width="2"/>
+                <circle cx="20" cy="14" r="2" fill="#3e2723"/>
+                <circle cx="26" cy="20" r="2" fill="#3e2723"/>
+                <circle cx="20" cy="20" r="2" fill="#3e2723"/>
+            </svg>
+        </div>
+
+        <h1>Roll Match <span class="accent">Feast</span></h1>
+        <p class="tagline">Roll · combine · slice your way to a feast</p>
+
+        <div class="chips">
+            <span class="chip">Free</span>
+            <span class="chip dice">Puzzle</span>
+            <span class="chip">iOS 15+</span>
+            <span class="chip green">iPhone &amp; iPad</span>
+        </div>
+
+        <p class="lead">
+            <strong>Turn numbers into a culinary masterpiece.</strong> Roll Match Feast blends dice-driven math puzzles with satisfying fruit slicing on a lively cutting board. Each stage rolls a target number—you pick and combine fruits across the board until the math lines up, then watch them slice into fresh ingredients for elaborate dishes and vibrant feast platters. Levels grow sharper and more intricate, calling for quick thinking, smart combos, and well-timed boosters when the board gets tough.
+        </p>
+
+        <div class="station-preview">
+            <div class="station-card roll">
+                <div class="emoji" aria-hidden="true">🎲</div>
+                <h3>Roll &amp; match</h3>
+                <p>A dynamic dice sets your target. Select fruits whose values add up perfectly before time and space run out.</p>
+            </div>
+            <div class="station-card slice">
+                <div class="emoji" aria-hidden="true">🍎</div>
+                <h3>Slice &amp; feast</h3>
+                <p>Hit the right total and fruits transform with juicy slicing animations, feeding your growing feast spread.</p>
+            </div>
+        </div>
+
+        <section class="how-to">
+            <h2>How to play</h2>
+            <ol>
+                <li><strong>Roll the target</strong> — A dice value tells you the exact number your fruit combo must reach.</li>
+                <li><strong>Pick on the board</strong> — Tap fruits scattered on the cutting board and build the matching sum.</li>
+                <li><strong>Slice and collect</strong> — Nail the total to slice selections into ingredients for your next dish.</li>
+                <li><strong>Advance the feast</strong> — Clear harder layouts, unlock richer platters, and deploy boosters when puzzles tighten.</li>
+            </ol>
+        </section>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h3>Dice-driven targets</h3>
+                <p>Every round starts with a fresh number goal that keeps arithmetic puzzles unpredictable.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Fruit combination play</h3>
+                <p>Mix values across the board to hit exact totals before the layout closes in.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Feast progression</h3>
+                <p>Stack ingredients into ever-more elaborate culinary creations as you advance.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Strategic boosters</h3>
+                <p>Break deadlocks, reveal better paths, or reshape tricky boards at critical moments.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Satisfying visuals</h3>
+                <p>Polished slicing and food-prep animations make every successful match feel rewarding.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Relaxing depth</h3>
+                <p>Easy to pick up, yet layers of combinational challenge keep sessions engaging.</p>
+            </div>
+        </div>
+
+        <a href="https://apps.apple.com/us/app/roll-match-feast/id6771857761?uo=4" class="cta" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+
+        <div class="foot">
+            <a href="privacy.html">Privacy overview</a>
+        </div>
+    </div>
+</body>
+
+</html>
